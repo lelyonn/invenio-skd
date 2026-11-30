@@ -1,0 +1,30 @@
+# Dependencies
+Backend/vendor/
+Frontend/node_modules/
+node_modules/
+vendor/
+
+# Environment lokal
+Backend/.env
+Frontend/.env
+*.env
+*.env.local
+
+# Build output
+Frontend/dist/
+dist/
+
+# Storage & Log Backend
+Backend/storage/*.key
+Backend/storage/logs/*.log
+Backend/bootstrap/cache/*.php
+
+# Database SQLite & Docker data
+*.sqlite
+invenio_pgdata/
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

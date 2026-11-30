@@ -1,0 +1,38 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: invenio-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      PORT: 8000
+    volumes:
+      - .:/var/www/html
+      - ./docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh
+      - /var/www/html/vendor
+
+  db:
+    image: postgres:16-alpine
+    container_name: invenio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: invenio
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - invenio_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d invenio"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  invenio_pgdata:
