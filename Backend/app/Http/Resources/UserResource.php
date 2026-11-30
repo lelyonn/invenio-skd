@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'nim' => $this->nim,
             'role' => $this->role,
+            'two_factor_enabled' => $this->hasTwoFactorEnabled(),
         ];
     }
 }

@@ -1,8 +1,13 @@
 <script setup>
 import { useAuth } from '../services/auth'
-import { isSidebarOpen, closeSidebar } from '../services/ui'
+import { isSidebarOpen, closeSidebar, openTwoFactorModal } from '../services/ui'
 
-const { user, roleLabel } = useAuth()
+const { user, roleLabel, isTwoFactorEnabled } = useAuth()
+
+function handleOpenTwoFactor() {
+  closeSidebar()
+  openTwoFactorModal()
+}
 </script>
 
 <template>
@@ -71,6 +76,22 @@ const { user, roleLabel } = useAuth()
           <i class="bi bi-file-earmark-bar-graph"></i>
           <span>Laporan</span>
         </router-link>
+
+        <button
+          type="button"
+          class="nav-link w-100 border-0 bg-transparent text-start"
+          @click="handleOpenTwoFactor"
+        >
+          <i class="bi bi-shield-lock"></i>
+          <span>Keamanan 2FA</span>
+          <span
+            class="ms-auto badge rounded-pill"
+            :class="isTwoFactorEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+            style="font-size: 0.625rem;"
+          >
+            {{ isTwoFactorEnabled ? 'Aktif' : 'Off' }}
+          </span>
+        </button>
       </nav>
     </div>
 

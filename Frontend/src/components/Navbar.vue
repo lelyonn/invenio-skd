@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../services/auth'
-import { toggleSidebar } from '../services/ui'
+import { toggleSidebar, openTwoFactorModal } from '../services/ui'
 
 const route = useRoute()
 const router = useRouter()
-const { user, isAdmin, roleLabel, logout } = useAuth()
+const { user, isAdmin, isTwoFactorEnabled, roleLabel, logout } = useAuth()
 
 const currentRouteTitle = computed(() => {
   switch (route.name) {
@@ -75,6 +75,18 @@ async function handleLogout() {
         </span>
 
         <div class="vr mx-0 d-none d-sm-block" style="height: 18px; color: #cbd5e1;"></div>
+
+        <!-- Tombol Keamanan 2FA -->
+        <button
+          type="button"
+          class="btn btn-sm py-1 px-2 px-sm-2.5 d-flex align-items-center gap-1.5"
+          :class="isTwoFactorEnabled ? 'btn-outline-success' : 'btn-outline-primary'"
+          @click="openTwoFactorModal"
+          title="Pengaturan Keamanan 2FA"
+        >
+          <i class="bi" :class="isTwoFactorEnabled ? 'bi-shield-check' : 'bi-shield-lock'"></i>
+          <span class="d-none d-md-inline">Keamanan 2FA</span>
+        </button>
 
         <!-- Tombol Keluar Minimalis -->
         <button 

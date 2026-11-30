@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\Api\LoanController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,6 +38,9 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam'])
             ->middleware('throttle:login');
+
+        Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])
+            ->middleware('throttle:two-factor');
     });
 
     // Rute Publik Kru TV / Tamu (Katalog, Pengajuan Pinjam & Cetak Surat)
@@ -63,14 +67,22 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories/{category}', [CategoryController::class, 'show']);
 
     // =========================================================================
-    // 2. ROUTE TERPROTEKSI SANCTUM (auth:sanctum)
+    // 2. ROUTE TERPROTEKSI SANCTUM (auth:sanctum + token akses penuh)
     // =========================================================================
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'token.full'])->group(function () {
 
         // --- Sesi & Profil Pengguna ---
         Route::prefix('auth')->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
             Route::get('/me', [AuthController::class, 'me']);
+
+            // Manajemen Two-Factor Authentication (TOTP)
+            Route::prefix('2fa')->group(function () {
+                Route::get('/status', [TwoFactorController::class, 'status']);
+                Route::post('/setup', [TwoFactorController::class, 'setup']);
+                Route::post('/confirm', [TwoFactorController::class, 'confirm']);
+                Route::post('/disable', [TwoFactorController::class, 'disable']);
+            });
         });
 
         // Mutasi Barang
