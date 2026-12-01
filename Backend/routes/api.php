@@ -32,11 +32,9 @@ Route::prefix('v1')->group(function () {
     // 1. ROUTE PUBLIK (AUTENTIKASI & AKSES KRU GUEST)
     // =========================================================================
     Route::prefix('auth')->group(function () {
-        Route::post('/login/staff', [AuthController::class, 'loginStaff'])
-            ->middleware('throttle:login');
+        Route::post('/login/staff', [AuthController::class, 'loginStaff']);
 
-        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam'])
-            ->middleware('throttle:login');
+        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam']);
     });
 
     // Rute Publik Kru TV / Tamu (Katalog, Pengajuan Pinjam & Cetak Surat)

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../services/auth'
 
@@ -15,8 +15,50 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const errors = ref({})
 
+// State untuk Progressive Delay & Account Lockout
+const retryAfter = ref(0)
+const isLocked = ref(false)
+let countdownTimer = null
+
+const formattedCountdown = computed(() => {
+  if (retryAfter.value < 60) {
+    return `${retryAfter.value} detik`
+  }
+  const mins = Math.floor(retryAfter.value / 60)
+  const secs = retryAfter.value % 60
+  return `${mins} menit ${secs.toString().padStart(2, '0')} detik`
+})
+
+function startCountdown(seconds) {
+  stopCountdown()
+  retryAfter.value = seconds
+
+  countdownTimer = setInterval(() => {
+    if (retryAfter.value > 1) {
+      retryAfter.value -= 1
+    } else {
+      stopCountdown()
+      isLocked.value = false
+      errorMessage.value = ''
+    }
+  }, 1000)
+}
+
+function stopCountdown() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+  retryAfter.value = 0
+}
+
+onUnmounted(() => {
+  stopCountdown()
+})
+
 // Fungsi quick fill untuk kemudahan demo pengujian
 function quickFill(role) {
+  if (retryAfter.value > 0) return
   errorMessage.value = ''
   errors.value = {}
   password.value = 'password'
@@ -29,21 +71,33 @@ function quickFill(role) {
 }
 
 async function handleLogin() {
+  if (retryAfter.value > 0) return
+
   isLoading.value = true
   errorMessage.value = ''
   errors.value = {}
 
   try {
     await loginStaff(email.value, password.value, rememberMe.value)
+    stopCountdown()
     router.push('/dashboard')
   } catch (err) {
-    if (err.response?.status === 422) {
-      errors.value = err.response.data.errors || {}
-      errorMessage.value = err.response.data.message || 'Data yang dimasukkan tidak valid.'
-    } else if (err.response?.status === 401) {
-      errorMessage.value = err.response.data.message || 'Kredensial email atau kata sandi tidak cocok.'
+    const status = err.response?.status
+    const data = err.response?.data || {}
+
+    if (status === 429) {
+      isLocked.value = Boolean(data.is_locked)
+      errorMessage.value = data.message || 'Terlalu banyak percobaan gagal.'
+      if (data.retry_after && data.retry_after > 0) {
+        startCountdown(Number(data.retry_after))
+      }
+    } else if (status === 422) {
+      errors.value = data.errors || {}
+      errorMessage.value = data.message || 'Data yang dimasukkan tidak valid.'
+    } else if (status === 401) {
+      errorMessage.value = data.message || 'Kredensial email atau kata sandi tidak cocok.'
     } else {
-      errorMessage.value = err.response?.data?.message || 'Gagal terhubung ke server backend.'
+      errorMessage.value = data.message || 'Gagal terhubung ke server backend.'
     }
   } finally {
     isLoading.value = false
@@ -75,10 +129,19 @@ async function handleLogin() {
           </p>
         </div>
 
-        <!-- Alert Error Message -->
-        <div v-if="errorMessage" class="alert alert-danger py-2 px-3 small d-flex align-items-center gap-2 mb-3 rounded-3">
-          <i class="bi bi-exclamation-circle-fill"></i>
-          <div>{{ errorMessage }}</div>
+        <!-- Alert Error / Lockout Message -->
+        <div 
+          v-if="errorMessage" 
+          class="alert py-2 px-3 small d-flex align-items-start gap-2 mb-3 rounded-3"
+          :class="isLocked ? 'alert-danger border-danger' : (retryAfter > 0 ? 'alert-warning' : 'alert-danger')"
+        >
+          <i class="bi mt-0.5" :class="isLocked ? 'bi-lock-fill' : 'bi-exclamation-circle-fill'"></i>
+          <div>
+            <div>{{ errorMessage }}</div>
+            <div v-if="retryAfter > 0" class="fw-semibold mt-1">
+              Tunggu: {{ formattedCountdown }}
+            </div>
+          </div>
         </div>
 
         <!-- Form Login Staf -->
@@ -96,6 +159,7 @@ async function handleLogin() {
                 :class="{ 'is-invalid': errors.email }"
                 v-model="email" 
                 placeholder="nama@invenio.test"
+                :disabled="retryAfter > 0"
                 required
               />
               <div v-if="errors.email" class="invalid-feedback">{{ errors.email[0] }}</div>
@@ -115,6 +179,7 @@ async function handleLogin() {
                 :class="{ 'is-invalid': errors.password }"
                 v-model="password" 
                 placeholder="••••••••"
+                :disabled="retryAfter > 0"
                 required
               />
               <div v-if="errors.password" class="invalid-feedback">{{ errors.password[0] }}</div>
@@ -123,7 +188,7 @@ async function handleLogin() {
 
           <!-- Checkbox Remember Me -->
           <div class="form-check mb-4">
-            <input class="form-check-input" type="checkbox" id="remember" v-model="rememberMe">
+            <input class="form-check-input" type="checkbox" id="remember" v-model="rememberMe" :disabled="retryAfter > 0">
             <label class="form-check-label text-secondary small" for="remember">
               Ingat sesi di perangkat ini
             </label>
@@ -133,10 +198,11 @@ async function handleLogin() {
           <button 
             type="submit" 
             class="btn btn-primary w-100 py-2.5 fw-semibold"
-            :disabled="isLoading"
+            :disabled="isLoading || retryAfter > 0"
           >
             <span v-if="isLoading" class="spinner-border spinner-border-sm me-1"></span>
-            <span>{{ isLoading ? 'Memverifikasi...' : 'Masuk ke Portal Staf' }}</span>
+            <span v-if="retryAfter > 0">Tunggu ({{ formattedCountdown }})</span>
+            <span v-else>{{ isLoading ? 'Memverifikasi...' : 'Masuk ke Portal Staf' }}</span>
           </button>
         </form>
 
@@ -148,6 +214,7 @@ async function handleLogin() {
               type="button" 
               class="btn btn-xs btn-outline-secondary py-1 px-2.5" 
               style="font-size: 0.75rem;" 
+              :disabled="retryAfter > 0"
               @click="quickFill('admin')"
             >
               <i class="bi bi-shield-check text-primary me-1"></i> Admin Kantor
@@ -156,6 +223,7 @@ async function handleLogin() {
               type="button" 
               class="btn btn-xs btn-outline-secondary py-1 px-2.5" 
               style="font-size: 0.75rem;" 
+              :disabled="retryAfter > 0"
               @click="quickFill('petugas')"
             >
               <i class="bi bi-box-seam text-success me-1"></i> Admin Gudang
