@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginPeminjamRequest;
 use App\Http\Requests\Auth\LoginStaffRequest;
 use App\Http\Resources\UserResource;
+use App\Models\LoginLockout;
 use App\Models\User;
 use App\Services\LoginSecurityService;
+use App\Services\TwoFactorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -81,10 +83,19 @@ class AuthController extends Controller
             ], $fail['status']);
         }
 
-        // 5. Login sukses -> reset counter lockout & catat log sukses
+        $ingatSaya = (bool) $request->input('ingat_saya', false);
+
+        // Jika 2FA aktif: reset counter lockout tanpa mencatat login_success sebelum OTP diverifikasi
+        if ($user->hasTwoFactorEnabled()) {
+            $this->resetLockoutCounter($request, $identifier);
+
+            return $this->issueTwoFactorChallenge($user, $ingatSaya);
+        }
+
+        // 5. Login tanpa 2FA sukses -> reset counter lockout & catat log sukses
         $this->loginSecurity->recordSuccess($request, $identifier);
 
-        $ingatSaya = (bool) $request->input('ingat_saya', false);
+        // Tentukan masa kedaluwarsa token: 30 hari bila ingat_saya bernilai true, sebaliknya 1 hari
         $expiresAt = $ingatSaya ? now()->addDays(30) : now()->addDay();
 
         $tokenResult = $user->createToken('staff_token', ['*'], $expiresAt);
@@ -157,10 +168,19 @@ class AuthController extends Controller
             ], $fail['status']);
         }
 
-        // 5. Login sukses -> reset counter lockout & catat log sukses
+        $ingatSaya = (bool) $request->input('ingat_saya', false);
+
+        // Jika 2FA aktif: reset counter lockout tanpa mencatat login_success sebelum OTP diverifikasi
+        if ($user->hasTwoFactorEnabled()) {
+            $this->resetLockoutCounter($request, $identifier);
+
+            return $this->issueTwoFactorChallenge($user, $ingatSaya);
+        }
+
+        // 5. Login tanpa 2FA sukses -> reset counter lockout & catat log sukses
         $this->loginSecurity->recordSuccess($request, $identifier);
 
-        $ingatSaya = (bool) $request->input('ingat_saya', false);
+        // Masa berlaku token
         $expiresAt = $ingatSaya ? now()->addDays(30) : now()->addDay();
 
         $tokenResult = $user->createToken('peminjam_token', ['*'], $expiresAt);
@@ -171,6 +191,36 @@ class AuthController extends Controller
             'expires_at' => $expiresAt->toIso8601String(),
             'user' => new UserResource($user),
         ], 'Login peminjam berhasil.');
+    }
+
+    /**
+     * Reset counter gagal password saat kredensial tahap 1 benar untuk user 2FA (log sukses dicatat setelah OTP lolos).
+     */
+    private function resetLockoutCounter(Request $request, string $identifier): void
+    {
+        LoginLockout::where('identifier', strtolower(trim($identifier)))
+            ->where('ip_address', $request->ip())
+            ->update([
+                'attempts' => 0,
+                'available_at' => null,
+                'locked_until' => null,
+            ]);
+    }
+
+    /**
+     * Terbitkan challenge token Sanctum terbatas (ability 2fa:verify, berlaku 5 menit).
+     */
+    private function issueTwoFactorChallenge(User $user, bool $ingatSaya): JsonResponse
+    {
+        $expiresAt = now()->addMinutes(TwoFactorService::CHALLENGE_TTL_MINUTES);
+        $tokenName = $ingatSaya ? '2fa_challenge:remember' : '2fa_challenge';
+        $challenge = $user->createToken($tokenName, ['2fa:verify'], $expiresAt);
+
+        return $this->successResponse([
+            'requires_2fa' => true,
+            'challenge_token' => $challenge->plainTextToken,
+            'expires_at' => $expiresAt->toIso8601String(),
+        ], 'Verifikasi autentikasi dua faktor (2FA) diperlukan.');
     }
 
     /**

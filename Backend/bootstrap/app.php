@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFullAccessToken;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -29,9 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Percayai reverse proxy Render agar deteksi HTTPS, client IP, dan host terbaca benar
         $middleware->trustProxies(at: '*');
 
-        // Daftarkan alias middleware role untuk otorisasi berbasis peran
+        // Daftarkan alias middleware role dan pembatasan token akses penuh (anti-bypass 2FA)
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'token.full' => EnsureFullAccessToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
