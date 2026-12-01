@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\CheckRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Daftarkan alias middleware role untuk otorisasi berbasis peran
         $middleware->alias([
-            'role' => EnsureUserHasRole::class,
+            'role' => CheckRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

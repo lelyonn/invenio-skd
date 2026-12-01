@@ -104,11 +104,6 @@ Route::prefix('v1')->group(function () {
             Route::match(['put', 'patch'], '/categories/{category}', [CategoryController::class, 'update']);
             Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 
-            // CRUD Barang
-            Route::post('/items', [ItemController::class, 'store']);
-            Route::match(['put', 'patch'], '/items/{item}', [ItemController::class, 'update']);
-            Route::delete('/items/{item}', [ItemController::class, 'destroy']);
-
             // Serah Terima Fisik Barang di Gudang (Potong Stok)
             Route::post('/loans/{loan}/serah-terima', [LoanController::class, 'serahTerima']);
 
@@ -120,6 +115,11 @@ Route::prefix('v1')->group(function () {
         // GRUP KHUSUS ADMINISTRATOR KANTOR (role:admin)
         // ---------------------------------------------------------------------
         Route::middleware('role:admin')->group(function () {
+            // CRUD Mutasi Barang (Hanya Admin)
+            Route::post('/items', [ItemController::class, 'store']);
+            Route::match(['put', 'patch'], '/items/{item}', [ItemController::class, 'update']);
+            Route::delete('/items/{item}', [ItemController::class, 'destroy']);
+
             // Otorisasi & Tolak Permohonan Surat Peminjaman
             Route::post('/loans/{loan}/setujui', [LoanController::class, 'setujui']);
             Route::post('/loans/{loan}/tolak', [LoanController::class, 'tolak']);

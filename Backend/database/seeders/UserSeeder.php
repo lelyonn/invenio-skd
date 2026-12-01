@@ -33,6 +33,15 @@ class UserSeeder extends Seeder
             'role' => User::ROLE_PETUGAS,
         ]);
 
+        // Staff
+        User::create([
+            'nama' => 'Staff Operasional',
+            'email' => 'staff@invenio.test',
+            'nim' => null,
+            'password' => $defaultPassword,
+            'role' => User::ROLE_STAFF,
+        ]);
+
         // Daftar peminjam mahasiswa
         $peminjamList = [
             ['nama' => 'Aditya Pratama', 'nim' => '2201101024'],

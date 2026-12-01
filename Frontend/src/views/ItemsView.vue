@@ -7,7 +7,7 @@ import Pagination from '../components/Pagination.vue'
 import ItemModal from '../components/ItemModal.vue'
 import LoanModal from '../components/LoanModal.vue'
 
-const { isStaff, isAuthenticated } = useAuth()
+const { user, isStaff, isAuthenticated } = useAuth()
 const dialog = useDialog()
 
 const items = ref([])
@@ -105,11 +105,15 @@ async function deleteItem(item) {
     dialog.toast(`Barang "${item.nama}" berhasil dihapus.`, 'success')
     fetchItems(meta.value.current_page)
   } catch (err) {
-    dialog.alert({
-      title: 'Gagal Menghapus',
-      message: err.response?.data?.message || 'Terjadi kesalahan saat menghapus barang.',
-      type: 'danger'
-    })
+    if (err.response?.status === 403) {
+      errorMessage.value = err.response?.data?.message || 'Akses ditolak. Anda tidak memiliki izin untuk menghapus barang.'
+    } else {
+      dialog.alert({
+        title: 'Gagal Menghapus',
+        message: err.response?.data?.message || 'Terjadi kesalahan saat menghapus barang.',
+        type: 'danger'
+      })
+    }
   }
 }
 
@@ -150,7 +154,7 @@ onMounted(() => {
         </button>
 
         <button 
-          v-if="isStaff"
+          v-if="user?.role === 'admin'"
           type="button" 
           class="btn btn-outline-secondary"
           @click="openCreateModal"
@@ -318,8 +322,8 @@ onMounted(() => {
                     <span>Pinjam</span>
                   </button>
 
-                  <!-- Tombol Edit & Hapus Staf -->
-                  <template v-if="isStaff">
+                  <!-- Tombol Edit & Hapus Khusus Admin -->
+                  <template v-if="user?.role === 'admin'">
                     <button 
                       type="button" 
                       class="btn btn-sm btn-light border py-1 px-2 text-secondary"

@@ -7,7 +7,7 @@ const user = ref(JSON.parse(localStorage.getItem('invenio_user') || 'null'))
 
 export function useAuth() {
   const isAuthenticated = computed(() => !!token.value)
-  const isStaff = computed(() => user.value?.role === 'admin' || user.value?.role === 'petugas')
+  const isStaff = computed(() => ['admin', 'petugas', 'staff'].includes(user.value?.role))
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isPetugas = computed(() => user.value?.role === 'petugas')
 
@@ -41,7 +41,7 @@ export function useAuth() {
     if (!token.value) return null
     try {
       const response = await api.get('/auth/me')
-      user.value = response.data.data.user
+      user.value = response.data.data?.user ?? response.data.data
       localStorage.setItem('invenio_user', JSON.stringify(user.value))
       return user.value
     } catch (err) {

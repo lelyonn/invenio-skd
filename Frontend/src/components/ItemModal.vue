@@ -63,7 +63,7 @@ async function handleSubmit() {
   } catch (err) {
     if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
-    } else {
+    } else if (err.response?.status !== 403) {
       dialog.alert({
         title: 'Gagal Menyimpan Data',
         message: err.response?.data?.message || 'Terjadi kesalahan saat menyimpan data inventaris.',
