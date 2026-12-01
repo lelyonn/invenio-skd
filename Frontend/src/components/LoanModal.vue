@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useDialog } from '../services/dialog'
 import api from '../api/axios'
+import MathCaptcha from './MathCaptcha.vue'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -43,6 +44,11 @@ const isSubmitting = ref(false)
 const submissionSuccess = ref(false)
 const createdLoan = ref(null)
 const suratPermohonanUrl = ref('')
+const captchaRef = ref(null)
+const captcha = ref({
+  captcha_token: '',
+  captcha_answer: ''
+})
 
 // Watch preselected item
 watch(() => props.preselectedItem, (newVal) => {
@@ -59,6 +65,7 @@ watch(() => props.show, (newVal) => {
     createdLoan.value = null
     suratPermohonanUrl.value = ''
     errors.value = {}
+    captcha.value = { captcha_token: '', captcha_answer: '' }
     if (!form.value.nip) {
       form.value.tanggal_pinjam = new Date().toISOString().slice(0, 10)
       form.value.batas_kembali = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -72,6 +79,10 @@ const selectedItem = computed(() => {
 
 const maxStock = computed(() => {
   return selectedItem.value ? selectedItem.value.stok_tersedia : 1
+})
+
+const isCaptchaFilled = computed(() => {
+  return Boolean(captcha.value.captcha_token) && String(captcha.value.captcha_answer).trim() !== ''
 })
 
 function quickFillKru() {
@@ -99,7 +110,9 @@ async function handleSubmit() {
         jumlah: Number(form.value.jumlah)
       }
     ],
-    catatan: form.value.catatan || null
+    catatan: form.value.catatan || null,
+    captcha_token: captcha.value.captcha_token,
+    captcha_answer: Number(captcha.value.captcha_answer)
   }
 
   try {
@@ -109,6 +122,7 @@ async function handleSubmit() {
     submissionSuccess.value = true
     emit('saved')
   } catch (err) {
+    captchaRef.value?.refresh()
     if (err.response?.status === 422) {
       errors.value = err.response.data.errors || {}
     } else {
@@ -360,7 +374,7 @@ function handleClose() {
               </div>
 
               <!-- Catatan Tambahan -->
-              <div class="mb-2">
+              <div class="mb-3">
                 <label class="form-label">Catatan Tambahan / Aksesoris (Opsional)</label>
                 <input 
                   type="text" 
@@ -371,6 +385,14 @@ function handleClose() {
                 />
                 <div v-if="errors.catatan" class="invalid-feedback">{{ errors.catatan[0] }}</div>
               </div>
+
+              <!-- Verifikasi Math Logic CAPTCHA -->
+              <MathCaptcha
+                ref="captchaRef"
+                :error="errors.captcha_answer?.[0] || errors.captcha_token?.[0] || ''"
+                :disabled="isSubmitting"
+                @update:captcha="captcha = $event"
+              />
             </div>
 
             <!-- Footer Buttons -->
@@ -387,7 +409,7 @@ function handleClose() {
                 <button 
                   type="submit" 
                   class="btn btn-sm btn-primary px-4 py-1.5 fw-semibold"
-                  :disabled="isSubmitting || !form.selected_item_id"
+                  :disabled="isSubmitting || !form.selected_item_id || !isCaptchaFilled"
                 >
                   <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-1"></span>
                   <span>{{ isSubmitting ? 'Mengajukan...' : 'Ajukan Permohonan' }}</span>
