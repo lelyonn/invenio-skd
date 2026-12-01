@@ -508,4 +508,59 @@ class TwoFactorAuthTest extends TestCase
             ->assertJsonMissingPath('data.requires_2fa')
             ->assertJsonPath('data.user.two_factor_enabled', false);
     }
+
+    public function test_account_lockout_integrates_with_2fa_without_premature_success_log(): void
+    {
+        $this->enableTwoFactorForUser($this->staff);
+
+        // 2 kali salah password -> counter lockout bertambah, lalu saat password benar harus reset counter
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'wrong-pass-1',
+        ])->assertStatus(401);
+
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'wrong-pass-2',
+        ])->assertStatus(401);
+
+        $this->assertDatabaseHas('login_lockouts', [
+            'identifier' => 'zaki@invenio.test',
+            'attempts' => 2,
+        ]);
+
+        // Password benar -> masuk tahap challenge 2FA & counter lockout ter-reset tanpa mencatat login_success dulu
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'password123',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.requires_2fa', true);
+
+        $this->assertDatabaseHas('login_lockouts', [
+            'identifier' => 'zaki@invenio.test',
+            'attempts' => 0,
+        ]);
+
+        $events = $this->readHoneypotEvents();
+        $eventTypes = array_column($events, 'event_type');
+        $this->assertNotContains('login_success', $eventTypes);
+        $this->assertNotContains('login_success_2fa', $eventTypes);
+
+        // Percobaan salah beruntun ke-3 memicu progressive delay (429) dari LoginSecurityService
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'wrong-1',
+        ])->assertStatus(401);
+
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'wrong-2',
+        ])->assertStatus(401);
+
+        $this->postJson('/api/v1/auth/login/staff', [
+            'email' => 'zaki@invenio.test',
+            'password' => 'wrong-3',
+        ])->assertStatus(429)
+            ->assertJsonPath('is_locked', false);
+    }
 }

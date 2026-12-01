@@ -33,11 +33,9 @@ Route::prefix('v1')->group(function () {
     // 1. ROUTE PUBLIK (AUTENTIKASI & AKSES KRU GUEST)
     // =========================================================================
     Route::prefix('auth')->group(function () {
-        Route::post('/login/staff', [AuthController::class, 'loginStaff'])
-            ->middleware('throttle:login');
+        Route::post('/login/staff', [AuthController::class, 'loginStaff']);
 
-        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam'])
-            ->middleware('throttle:login');
+        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam']);
 
         Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])
             ->middleware('throttle:two-factor');
