@@ -32,6 +32,8 @@ class StoreGuestLoanRequest extends FormRequest
             'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
             'items.*.jumlah' => ['required', 'integer', 'min:1'],
             'catatan' => ['nullable', 'string', 'max:500'],
+            'captcha_token' => ['required', 'string', 'uuid'],
+            'captcha_answer' => ['required', 'integer'],
         ];
     }
 
@@ -53,6 +55,8 @@ class StoreGuestLoanRequest extends FormRequest
             'items.*.item_id' => 'Barang',
             'items.*.jumlah' => 'Jumlah Unit',
             'catatan' => 'Catatan Tambahan',
+            'captcha_token' => 'Token Verifikasi',
+            'captcha_answer' => 'Jawaban Verifikasi',
         ];
     }
 }

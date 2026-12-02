@@ -14,6 +14,7 @@ use App\Models\Loan;
 use App\Models\LoanItem;
 use App\Models\Notifikasi;
 use App\Models\ReturnVerification;
+use App\Services\MathCaptchaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -148,8 +149,17 @@ class LoanController extends Controller
      * Pengajuan Peminjaman Publik / Kru TV (Guest - Tanpa Login).
      * Transaksi berstatus 'diajukan' dan STOK FISIK BELUM BERKURANG.
      */
-    public function storeGuest(StoreGuestLoanRequest $request): JsonResponse
+    public function storeGuest(StoreGuestLoanRequest $request, MathCaptchaService $captcha): JsonResponse
     {
+        if (! $captcha->verify(
+            (string) $request->input('captcha_token'),
+            $request->input('captcha_answer')
+        )) {
+            throw ValidationException::withMessages([
+                'captcha_answer' => ['Jawaban verifikasi matematika salah atau sudah kedaluwarsa. Silakan hitung soal baru.'],
+            ]);
+        }
+
         $tanggalPinjam = $request->input('tanggal_pinjam');
         $batasKembali = $request->input('batas_kembali');
         $rawItems = $request->input('items', []);

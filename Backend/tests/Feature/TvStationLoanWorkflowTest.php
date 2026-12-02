@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class TvStationLoanWorkflowTest extends TestCase
@@ -65,8 +66,30 @@ class TvStationLoanWorkflowTest extends TestCase
             ->assertJsonPath('success', true);
     }
 
+    public function test_public_captcha_endpoint_returns_token_and_svg(): void
+    {
+        $response = $this->getJson('/api/v1/public/captcha');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonStructure([
+                'data' => ['captcha_token', 'image_svg', 'expires_in'],
+            ]);
+
+        $token = $response->json('data.captcha_token');
+        $imageSvg = $response->json('data.image_svg');
+
+        $this->assertNotEmpty($token);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $imageSvg);
+        $this->assertNotNull(Cache::get("math_captcha:{$token}"));
+    }
+
     public function test_guest_can_submit_loan_request_without_deducting_stock(): void
     {
+        $captchaRes = $this->getJson('/api/v1/public/captcha')->assertStatus(200);
+        $captchaToken = $captchaRes->json('data.captcha_token');
+        $captchaAnswer = (int) Cache::get("math_captcha:{$captchaToken}");
+
         $payload = [
             'nip' => 'TTV-9901',
             'nama' => 'Ahmad Tim Liputan',
@@ -81,6 +104,8 @@ class TvStationLoanWorkflowTest extends TestCase
                 ],
             ],
             'catatan' => 'Mohon sertakan baterai cadangan',
+            'captcha_token' => $captchaToken,
+            'captcha_answer' => $captchaAnswer,
         ];
 
         $response = $this->postJson('/api/v1/public/loans', $payload);
@@ -98,6 +123,45 @@ class TvStationLoanWorkflowTest extends TestCase
         $loan = Loan::where('peminjam_nip', 'TTV-9901')->first();
         $this->assertNotNull($loan);
         $this->assertEquals(Loan::STATUS_DIAJUKAN, $loan->status);
+
+        // Pastikan token captcha langsung hangus (anti-replay)
+        $this->assertNull(Cache::get("math_captcha:{$captchaToken}"));
+
+        // Pengajuan ulang menggunakan token yang sama harus ditolak (422)
+        $replayResponse = $this->postJson('/api/v1/public/loans', $payload);
+        $replayResponse->assertStatus(422)
+            ->assertJsonValidationErrors(['captcha_answer']);
+    }
+
+    public function test_guest_loan_rejected_when_captcha_is_wrong(): void
+    {
+        $captchaRes = $this->getJson('/api/v1/public/captcha')->assertStatus(200);
+        $captchaToken = $captchaRes->json('data.captcha_token');
+        $correctAnswer = (int) Cache::get("math_captcha:{$captchaToken}");
+
+        $payload = [
+            'nip' => 'TTV-9909',
+            'nama' => 'Bot Penguji',
+            'divisi' => 'News Room',
+            'keperluan' => 'Uji Keamanan Captcha',
+            'tanggal_pinjam' => now()->toDateString(),
+            'batas_kembali' => now()->addDays(2)->toDateString(),
+            'items' => [
+                [
+                    'item_id' => $this->kamera->id,
+                    'jumlah' => 1,
+                ],
+            ],
+            'captcha_token' => $captchaToken,
+            'captcha_answer' => $correctAnswer + 99,
+        ];
+
+        $response = $this->postJson('/api/v1/public/loans', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['captcha_answer']);
+
+        $this->assertNull(Loan::where('peminjam_nip', 'TTV-9909')->first());
     }
 
     public function test_admin_can_approve_loan_request(): void

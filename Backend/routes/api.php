@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CaptchaController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ExportController;
@@ -47,6 +48,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/items/{item}', [ItemController::class, 'show']);
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::get('/categories/{category}', [CategoryController::class, 'show']);
+        Route::get('/captcha', [CaptchaController::class, 'generate'])
+            ->middleware('throttle:60,1');
         Route::post('/loans', [LoanController::class, 'storeGuest']);
         Route::get('/loans/{kode}/surat', [LoanController::class, 'cetakSurat']);
         Route::get('/loans/{kode}/surat-permohonan', [LoanController::class, 'cetakSuratPermohonan']);
