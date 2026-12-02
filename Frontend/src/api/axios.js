@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { useDialog } from '../services/dialog'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1',
@@ -23,7 +24,7 @@ apiClient.interceptors.request.use(
   }
 )
 
-// Response Interceptor: Tangani error global 401 (Sesi berakhir)
+// Response Interceptor: Tangani error global 401 (Sesi berakhir) & 403 (Akses ditolak RBAC)
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -36,6 +37,10 @@ apiClient.interceptors.response.use(
       if (hadToken && !['/items', '/katalog', '/peminjaman', '/'].includes(window.location.pathname)) {
         window.location.href = '/items'
       }
+    } else if (error.response && error.response.status === 403) {
+      const { toast } = useDialog()
+      const message = error.response.data?.message || 'Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.'
+      toast(message, 'danger')
     }
     return Promise.reject(error)
   }

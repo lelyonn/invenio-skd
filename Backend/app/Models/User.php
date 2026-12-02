@@ -15,6 +15,7 @@ class User extends Authenticatable
     // Konstanta daftar peran pengguna
     public const ROLE_ADMIN = 'admin';
     public const ROLE_PETUGAS = 'petugas';
+    public const ROLE_STAFF = 'staff';
     public const ROLE_PEMINJAM = 'peminjam';
 
     /**
@@ -85,11 +86,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Periksa apakah pengguna adalah Staf (Admin atau Petugas).
+     * Periksa apakah pengguna adalah Staf (Admin, Petugas, atau Staff).
      */
     public function adalahStaff(): bool
     {
-        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_PETUGAS], true);
+        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_PETUGAS, self::ROLE_STAFF], true);
     }
 
     /**

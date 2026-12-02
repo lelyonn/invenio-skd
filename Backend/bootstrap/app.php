@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureFullAccessToken;
-use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Daftarkan alias middleware role dan pembatasan token akses penuh (anti-bypass 2FA)
         $middleware->alias([
-            'role' => EnsureUserHasRole::class,
+            'role' => CheckRole::class,
             'token.full' => EnsureFullAccessToken::class,
         ]);
     })

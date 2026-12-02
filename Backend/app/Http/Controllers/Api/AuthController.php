@@ -70,8 +70,8 @@ class AuthController extends Controller
             ], $fail['status']);
         }
 
-        // 4. Pastikan hanya role admin dan petugas yang diizinkan pada endpoint ini
-        if (! $user->adalahAdmin() && ! $user->adalahPetugas()) {
+        // 4. Pastikan hanya role admin, petugas, atau staff yang diizinkan pada endpoint ini
+        if (! $user->adalahStaff()) {
             $fail = $this->loginSecurity->recordFailure($request, $identifier, 'Unauthorized role on staff login');
 
             return response()->json([
