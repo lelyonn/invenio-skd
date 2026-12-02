@@ -7,6 +7,7 @@ import Sidebar from './components/Sidebar.vue'
 import Navbar from './components/Navbar.vue'
 import GlobalDialog from './components/GlobalDialog.vue'
 import GlobalToast from './components/GlobalToast.vue'
+import TwoFactorModal from './components/TwoFactorModal.vue'
 
 const route = useRoute()
 const { isAuthenticated } = useAuth()
@@ -31,6 +32,7 @@ watch(() => route.path, () => {
 
   <!-- 2. Shell Staf Terautentikasi (Sidebar + Top Navbar) -->
   <div v-else-if="isAuthenticated" class="d-flex min-vh-100 position-relative">
+    <TwoFactorModal />
     <Sidebar />
     <div class="flex-grow-1 d-flex flex-column overflow-hidden min-vh-100 w-100" style="min-width: 0;">
       <Navbar />
