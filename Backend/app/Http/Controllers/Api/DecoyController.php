@@ -22,12 +22,18 @@ class DecoyController extends Controller
             ?? $request->input('email')
             ?? $request->input('nim');
 
+        $targetPath = $request->input('target_path');
+        $endpoint = is_string($targetPath) && str_starts_with($targetPath, '/')
+            ? substr($targetPath, 0, 200)
+            : null;
+
         $this->honeypotLog->logEvent(
             request: $request,
             eventType: 'decoy_route',
             severity: 'high',
             email: is_string($identifier) && $identifier !== '' ? $identifier : null,
             reason: 'Decoy trap route accessed',
+            endpoint: $endpoint,
         );
 
         if ($request->is('api/*') || $request->expectsJson()) {
