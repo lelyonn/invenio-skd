@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '../services/auth'
+import api from '../api/axios'
 
 import LoginView from '../views/LoginView.vue'
 import DashboardView from '../views/DashboardView.vue'
@@ -7,6 +8,18 @@ import ItemsView from '../views/ItemsView.vue'
 import LoansView from '../views/LoansView.vue'
 import CategoriesView from '../views/CategoriesView.vue'
 import ReportsView from '../views/ReportsView.vue'
+import DecoyNotFoundView from '../views/DecoyNotFoundView.vue'
+
+const DECOY_PATHS = new Set([
+  '/wp-login.php',
+  '/phpmyadmin',
+  '/admin-panel',
+  '/administrator',
+  '/backup.sql',
+  '/.env',
+  '/debug/env',
+  '/admin/users'
+])
 
 const routes = [
   {
@@ -61,6 +74,11 @@ const routes = [
     meta: { requiresAuth: true, staffOnly: true }
   },
   {
+    path: '/decoy-not-found',
+    name: 'decoy-not-found',
+    component: DecoyNotFoundView
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: () => {
       const auth = useAuth()
@@ -76,6 +94,11 @@ const router = createRouter({
 
 // Navigation Guard untuk otentikasi & hak akses per peran (Role-based)
 router.beforeEach((to, from, next) => {
+  if (DECOY_PATHS.has(to.path.toLowerCase())) {
+    api.post('/decoy', { target_path: to.fullPath }).catch(() => {})
+    return next({ name: 'decoy-not-found' })
+  }
+
   const auth = useAuth()
 
   // Jika route butuh login dan user belum login -> arahkan ke halaman peminjaman publik (/items), bukan ke login!

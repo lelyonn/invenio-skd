@@ -68,6 +68,17 @@ class HoneypotAndDecoyTest extends TestCase
         $this->assertSame('/wp-login.php', $entry['endpoint']);
     }
 
+    public function test_frontend_decoy_beacon_records_target_path(): void
+    {
+        $this->postJson('/api/v1/decoy', [
+            'target_path' => '/admin-panel',
+        ])->assertStatus(404);
+
+        $entry = $this->readLastLogEntry();
+        $this->assertSame('decoy_route', $entry['event_type']);
+        $this->assertSame('/admin-panel', $entry['endpoint']);
+    }
+
     public function test_honeypot_form_trap_blocks_login_when_filled(): void
     {
         $response = $this->postJson('/api/v1/auth/login/staff', [

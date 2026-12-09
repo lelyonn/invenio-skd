@@ -38,6 +38,7 @@ class HoneypotLogService
         ?string $email,
         string $reason,
         ?string $trapField = null,
+        ?string $endpoint = null,
     ): void {
         $entry = [
             'timestamp' => now()->toIso8601String(),
@@ -48,7 +49,7 @@ class HoneypotLogService
             'email' => $email,
             'ip' => $request->ip(),
             'method' => $request->method(),
-            'endpoint' => '/' . ltrim($request->path(), '/'),
+            'endpoint' => $endpoint ?? '/' . ltrim($request->path(), '/'),
             'trap_field' => $trapField,
             'reason' => $reason,
             'user_agent' => (string) $request->userAgent(),

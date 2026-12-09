@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories/{category}', [CategoryController::class, 'show']);
 
     // Rute umpan (Decoy) untuk menjebak scanner & attacker
+    Route::any('/decoy', DecoyController::class)->middleware('throttle:60,1');
     Route::any('/debug/env', DecoyController::class);
     Route::any('/admin/users', DecoyController::class);
     Route::any('/system/config', DecoyController::class);
