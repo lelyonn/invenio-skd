@@ -8,8 +8,33 @@ Route::get('/', function () {
 });
 
 // Rute umpan (Decoy) web root untuk menjebak scanner otomatis
-Route::any('/wp-login.php', DecoyController::class);
-Route::any('/phpmyadmin', DecoyController::class);
-Route::any('/admin-panel', DecoyController::class);
-Route::any('/administrator', DecoyController::class);
-Route::any('/backup.sql', DecoyController::class);
+foreach ([
+    '/wp-admin',
+    '/wp-login.php',
+    '/wp-config.php',
+    '/xmlrpc.php',
+    '/admin-panel',
+    '/administrator',
+    '/admin/login',
+    '/cpanel',
+    '/phpmyadmin',
+    '/pma',
+    '/adminer.php',
+    '/dbadmin',
+    '/.env',
+    '/.env.backup',
+    '/.git/config',
+    '/config.php',
+    '/phpinfo.php',
+    '/backup.sql',
+    '/backup.zip',
+    '/dump.sql',
+    '/database.sql',
+    '/telescope',
+    '/horizon',
+    '/actuator/env',
+    '/swagger.json',
+    '/graphql',
+] as $decoyPath) {
+    Route::any($decoyPath, DecoyController::class);
+}
