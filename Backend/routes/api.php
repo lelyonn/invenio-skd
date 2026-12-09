@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CaptchaController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DecoyController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\Api\LoanController;
@@ -34,9 +35,11 @@ Route::prefix('v1')->group(function () {
     // 1. ROUTE PUBLIK (AUTENTIKASI & AKSES KRU GUEST)
     // =========================================================================
     Route::prefix('auth')->group(function () {
-        Route::post('/login/staff', [AuthController::class, 'loginStaff']);
+        Route::post('/login/staff', [AuthController::class, 'loginStaff'])
+            ->middleware('honeypot.trap');
 
-        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam']);
+        Route::post('/login/peminjam', [AuthController::class, 'loginPeminjam'])
+            ->middleware('honeypot.trap');
 
         Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])
             ->middleware('throttle:two-factor');
@@ -50,7 +53,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/categories/{category}', [CategoryController::class, 'show']);
         Route::get('/captcha', [CaptchaController::class, 'generate'])
             ->middleware('throttle:60,1');
-        Route::post('/loans', [LoanController::class, 'storeGuest']);
+        Route::post('/loans', [LoanController::class, 'storeGuest'])
+            ->middleware('honeypot.trap');
         Route::get('/loans/{kode}/surat', [LoanController::class, 'cetakSurat']);
         Route::get('/loans/{kode}/surat-permohonan', [LoanController::class, 'cetakSuratPermohonan']);
         Route::get('/loans/{kode}/surat-approval', [LoanController::class, 'cetakSuratApproval']);
@@ -66,6 +70,12 @@ Route::prefix('v1')->group(function () {
     Route::get('/items/{item}', [ItemController::class, 'show']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{category}', [CategoryController::class, 'show']);
+
+    // Rute umpan (Decoy) untuk menjebak scanner & attacker
+    Route::any('/debug/env', DecoyController::class);
+    Route::any('/admin/users', DecoyController::class);
+    Route::any('/system/config', DecoyController::class);
+    Route::any('/backup/export', DecoyController::class);
 
     // =========================================================================
     // 2. ROUTE TERPROTEKSI SANCTUM (auth:sanctum + token akses penuh)

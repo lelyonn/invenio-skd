@@ -27,7 +27,8 @@ const form = ref({
   batas_kembali: defaultReturn,
   selected_item_id: '',
   jumlah: 1,
-  catatan: ''
+  catatan: '',
+  company_website: ''
 })
 
 const divisionOptions = [
@@ -112,7 +113,8 @@ async function handleSubmit() {
     ],
     catatan: form.value.catatan || null,
     captcha_token: captcha.value.captcha_token,
-    captcha_answer: Number(captcha.value.captcha_answer)
+    captcha_answer: Number(captcha.value.captcha_answer),
+    company_website: form.value.company_website
   }
 
   try {
@@ -249,6 +251,17 @@ function handleClose() {
               </div>
 
               <!-- Baris Identitas Kru: NIP, Nama, Divisi -->
+              <div aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;">
+                <label for="loan_company_website">Website Perusahaan</label>
+                <input
+                  id="loan_company_website"
+                  v-model="form.company_website"
+                  type="text"
+                  name="company_website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
               <div class="row g-3 mb-3">
                 <div class="col-md-4">
                   <label class="form-label">NIP / ID Karyawan <span class="text-danger">*</span></label>

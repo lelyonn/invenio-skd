@@ -24,6 +24,21 @@ class HoneypotLogService
         ?string $email,
         string $reason,
     ): void {
+        $this->logEvent($request, $eventType, $severity, $email, $reason);
+    }
+
+    /**
+     * Catat event keamanan umum (honeypot form, decoy route, auth, dll.) ke honeypot.log
+     * sesuai kontrak 12-field single-line NDJSON Mini SOC.
+     */
+    public function logEvent(
+        Request $request,
+        string $eventType,
+        string $severity,
+        ?string $email,
+        string $reason,
+        ?string $trapField = null,
+    ): void {
         $entry = [
             'timestamp' => now()->toIso8601String(),
             'app' => 'invenio-skd',
@@ -34,9 +49,9 @@ class HoneypotLogService
             'ip' => $request->ip(),
             'method' => $request->method(),
             'endpoint' => '/' . ltrim($request->path(), '/'),
-            'trap_field' => null,
+            'trap_field' => $trapField,
             'reason' => $reason,
-            'user_agent' => $request->userAgent(),
+            'user_agent' => (string) $request->userAgent(),
         ];
 
         $this->writeLine($entry);

@@ -10,6 +10,7 @@ const { loginStaff, verifyTwoFactor } = useAuth()
 const email = ref('')
 const password = ref('')
 const rememberMe = ref(false)
+const companyWebsite = ref('')
 
 // State tahap 2 (2FA Challenge disimpan HANYA di memori Vue, bukan localStorage)
 const challengeToken = ref(null)
@@ -102,7 +103,7 @@ async function handleLogin() {
   errors.value = {}
 
   try {
-    const result = await loginStaff(email.value, password.value, rememberMe.value)
+    const result = await loginStaff(email.value, password.value, rememberMe.value, companyWebsite.value)
     stopCountdown()
     isLocked.value = false
 
@@ -223,6 +224,18 @@ async function handleVerifyTwoFactor() {
 
           <!-- Form Login Staf -->
           <form @submit.prevent="handleLogin">
+            <!-- Honeypot Form Trap (tidak terlihat oleh pengguna manusia) -->
+            <div aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;">
+              <label for="login_company_website">Website</label>
+              <input
+                id="login_company_website"
+                v-model="companyWebsite"
+                type="text"
+                name="company_website"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
             <!-- Input Email Staf -->
             <div class="mb-3">
               <label class="form-label">Email Staf</label>
