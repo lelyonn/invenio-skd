@@ -10,7 +10,7 @@ import CategoriesView from '../views/CategoriesView.vue'
 import ReportsView from '../views/ReportsView.vue'
 import DecoyNotFoundView from '../views/DecoyNotFoundView.vue'
 
-const DECOY_PATHS = new Set([
+const DECOY_PATHS = [
   '/wp-login.php',
   '/phpmyadmin',
   '/admin-panel',
@@ -19,7 +19,7 @@ const DECOY_PATHS = new Set([
   '/.env',
   '/debug/env',
   '/admin/users'
-])
+]
 
 const routes = [
   {
@@ -73,11 +73,11 @@ const routes = [
     component: ReportsView,
     meta: { requiresAuth: true, staffOnly: true }
   },
-  {
-    path: '/decoy-not-found',
-    name: 'decoy-not-found',
-    component: DecoyNotFoundView
-  },
+  ...DECOY_PATHS.map((path) => ({
+    path,
+    component: DecoyNotFoundView,
+    meta: { isDecoy: true }
+  })),
   {
     path: '/:pathMatch(.*)*',
     redirect: () => {
@@ -94,9 +94,9 @@ const router = createRouter({
 
 // Navigation Guard untuk otentikasi & hak akses per peran (Role-based)
 router.beforeEach((to, from, next) => {
-  if (DECOY_PATHS.has(to.path.toLowerCase())) {
+  if (to.meta.isDecoy) {
     api.post('/decoy', { target_path: to.fullPath }).catch(() => {})
-    return next({ name: 'decoy-not-found' })
+    return next()
   }
 
   const auth = useAuth()
