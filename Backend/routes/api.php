@@ -73,10 +73,18 @@ Route::prefix('v1')->group(function () {
 
     // Rute umpan (Decoy) untuk menjebak scanner & attacker
     Route::any('/decoy', DecoyController::class)->middleware('throttle:60,1');
-    Route::any('/debug/env', DecoyController::class);
-    Route::any('/admin/users', DecoyController::class);
-    Route::any('/system/config', DecoyController::class);
-    Route::any('/backup/export', DecoyController::class);
+    foreach ([
+        '/debug/env',
+        '/admin/users',
+        '/system/config',
+        '/backup/export',
+        '/phpinfo',
+        '/graphql',
+        '/swagger.json',
+        '/actuator/env',
+    ] as $decoyApiPath) {
+        Route::any($decoyApiPath, DecoyController::class);
+    }
 
     // =========================================================================
     // 2. ROUTE TERPROTEKSI SANCTUM (auth:sanctum + token akses penuh)

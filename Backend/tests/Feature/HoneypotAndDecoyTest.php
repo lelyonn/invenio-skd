@@ -66,6 +66,18 @@ class HoneypotAndDecoyTest extends TestCase
         $entry = $this->readLastLogEntry();
         $this->assertSame('decoy_route', $entry['event_type']);
         $this->assertSame('/wp-login.php', $entry['endpoint']);
+
+        $this->get('/.git/config')->assertStatus(404);
+        $entry = $this->readLastLogEntry();
+        $this->assertSame('/.git/config', $entry['endpoint']);
+
+        $this->get('/telescope')->assertStatus(404);
+        $entry = $this->readLastLogEntry();
+        $this->assertSame('/telescope', $entry['endpoint']);
+
+        $this->getJson('/api/v1/phpinfo')->assertStatus(404);
+        $entry = $this->readLastLogEntry();
+        $this->assertSame('/api/v1/phpinfo', $entry['endpoint']);
     }
 
     public function test_frontend_decoy_beacon_records_target_path(): void

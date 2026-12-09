@@ -11,14 +11,38 @@ import ReportsView from '../views/ReportsView.vue'
 import DecoyNotFoundView from '../views/DecoyNotFoundView.vue'
 
 const DECOY_PATHS = [
+  // CMS & Admin Panels
+  '/wp-admin',
   '/wp-login.php',
-  '/phpmyadmin',
+  '/wp-config.php',
+  '/xmlrpc.php',
   '/admin-panel',
   '/administrator',
-  '/backup.sql',
+  '/admin/login',
+  '/cpanel',
+  // Database & Admin Tools
+  '/phpmyadmin',
+  '/pma',
+  '/adminer.php',
+  '/dbadmin',
+  // Config, Secrets, Git & Backups
   '/.env',
+  '/.env.backup',
+  '/.git/config',
+  '/config.php',
+  '/phpinfo.php',
+  '/backup.sql',
+  '/backup.zip',
+  '/dump.sql',
+  '/database.sql',
+  // Laravel / API / Debug Recon
+  '/telescope',
+  '/horizon',
+  '/actuator/env',
   '/debug/env',
-  '/admin/users'
+  '/admin/users',
+  '/swagger.json',
+  '/graphql'
 ]
 
 const routes = [
