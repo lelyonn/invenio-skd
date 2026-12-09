@@ -28,11 +28,12 @@ export function useAuth() {
   })
 
   // Login khusus Staf (Admin Kantor & Admin Gudang) via email + password
-  async function loginStaff(email, password, ingatSaya = false) {
+  async function loginStaff(email, password, ingatSaya = false, companyWebsite = '') {
     const response = await api.post('/auth/login/staff', {
       email,
       password,
-      ingat_saya: ingatSaya
+      ingat_saya: ingatSaya,
+      company_website: companyWebsite
     })
 
     const payload = response.data.data

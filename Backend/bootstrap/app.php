@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CheckHoneypotTrap;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureFullAccessToken;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => CheckRole::class,
             'token.full' => EnsureFullAccessToken::class,
+            'honeypot.trap' => CheckHoneypotTrap::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
