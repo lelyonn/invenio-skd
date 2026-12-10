@@ -42,6 +42,8 @@ const DECOY_PATHS = [
   '/debug/env',
   '/admin/users',
   '/swagger.json',
+  '/debug/env',
+  '/uasSKD/',
   '/graphql'
 ]
 

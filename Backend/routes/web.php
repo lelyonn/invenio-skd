@@ -35,6 +35,8 @@ foreach ([
     '/actuator/env',
     '/swagger.json',
     '/graphql',
+    '/debug/env',
+    '/uasSKD/',
 ] as $decoyPath) {
     Route::any($decoyPath, DecoyController::class);
 }

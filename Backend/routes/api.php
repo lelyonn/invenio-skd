@@ -82,6 +82,7 @@ Route::prefix('v1')->group(function () {
         '/graphql',
         '/swagger.json',
         '/actuator/env',
+        '/uasSKD/',
     ] as $decoyApiPath) {
         Route::any($decoyApiPath, DecoyController::class);
     }
